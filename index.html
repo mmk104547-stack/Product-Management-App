@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Management App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f4f4f4;
+        }
+        h1 {
+            text-align: center;
+        }
+        form {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        input[type="text"] {
+            padding: 10px;
+            width: 200px;
+            margin-right: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            background-color: #28a745;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #218838;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background-color: white;
+        }
+        th, td {
+            padding: 12px;
+            border: 1px solid #ccc;
+            text-align: center;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+        }
+        .edit-btn {
+            background-color: #ffc107;
+            color: black;
+        }
+        .edit-btn:hover {
+            background-color: #e0a800;
+        }
+        .delete-btn {
+            background-color: #dc3545;
+        }
+        .delete-btn:hover {
+            background-color: #c82333;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Product Management App</h1>
+
+    <form id="productForm">
+        <input type="text" id="productName" placeholder="Enter product name" required>
+        <button type="submit">Add Product</button>
+    </form>
+
+    <table id="productsTable">
+        <thead>
+            <tr>
+                <th>Product Name</th>
+                <th>Edit</th>
+                <th>Delete</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Products will be dynamically added here -->
+        </tbody>
+    </table>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // Initialize Supabase
+        const { createClient } = supabase;
+        const supabaseUrl = 'https://nbhcrvxtbhlfsoraiwff.supabase.co';  // Replace with your Supabase URL
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5iaGNydnh0YmhsZnNvcmFpd2ZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ5MDk0MzMsImV4cCI6MjA4MDQ4NTQzM30.J0pG4T72ghMvPzVQO0SjrlD20HvBWBWCN9F4jyeLvWg';  // Replace with your Supabase Key
+        const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
+        const productForm = document.getElementById('productForm');
+        const productNameInput = document.getElementById('productName');
+        const productsTableBody = document.querySelector('#productsTable tbody');
+
+        // Fetch products from Supabase
+        async function fetchProducts() {
+            const { data, error } = await supabaseClient
+                .from('products')
+                .select('*')
+                .order('id', { ascending: true });
+            
+            if (error) {
+                console.error('Error fetching products:', error);
+                return;
+            }
+
+            productsTableBody.innerHTML = '';
+            data.forEach(product => {
+                const row = document.createElement('tr');
+
+                const nameCell = document.createElement('td');
+                nameCell.textContent = product.name;
+
+                const editCell = document.createElement('td');
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Edit';
+                editBtn.className = 'edit-btn';
+                editBtn.onclick = () => editProduct(product.id, product.name);
+                editCell.appendChild(editBtn);
+
+                const deleteCell = document.createElement('td');
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Delete';
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.onclick = () => deleteProduct(product.id);
+                deleteCell.appendChild(deleteBtn);
+
+                row.appendChild(nameCell);
+                row.appendChild(editCell);
+                row.appendChild(deleteCell);
+
+                productsTableBody.appendChild(row);
+            });
+        }
+
+        // Add product
+        productForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = productNameInput.value.trim();
+            if (!name) return;
+
+            const { data, error } = await supabaseClient
+                .from('products')
+                .insert([{ name }]);
+            
+            if (error) {
+                console.error('Error adding product:', error);
+                return;
+            }
+
+            productNameInput.value = '';
+            fetchProducts();
+        });
+
+        // Edit product
+        async function editProduct(id, currentName) {
+            const newName = prompt('Enter new product name:', currentName);
+            if (!newName) return;
+
+            const { data, error } = await supabaseClient
+                .from('products')
+                .update({ name: newName })
+                .eq('id', id);
+            
+            if (error) {
+                console.error('Error updating product:', error);
+                return;
+            }
+
+            fetchProducts();
+        }
+
+        // Delete product
+        async function deleteProduct(id) {
+            if (!confirm('Are you sure you want to delete this product?')) return;
+
+            const { data, error } = await supabaseClient
+                .from('products')
+                .delete()
+                .eq('id', id);
+            
+            if (error) {
+                console.error('Error deleting product:', error);
+                return;
+            }
+
+            fetchProducts();
+        }
+
+        // Load products on page load
+        fetchProducts();
+    </script>
+</body>
+</html>
